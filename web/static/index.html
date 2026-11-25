@@ -62,7 +62,7 @@
               <fieldset>
                 <legend><label for="scale">Download Scale</label></legend>
                 <div>
-                  <input type="number" id="scale" name="scale" value="10" min="1" step="1" />
+                  <input type="number" inputmode="numeric" id="scale" name="scale" value="10" min="1" step="1" />
                 </div>
               </fieldset>
             </section>
@@ -74,11 +74,27 @@
                 <div>
                   <label>
                     <span aria-hidden="true">minimum</span>
-                    <input type="number" name="min-version" min="1" max="40" value="1" aria-label="Minimum version" />
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      name="min-version"
+                      min="1"
+                      max="40"
+                      value="1"
+                      aria-label="Minimum version"
+                    />
                   </label>
                   <label>
                     <span aria-hidden="true">maximum</span>
-                    <input type="number" name="max-version" min="1" max="40" value="40" aria-label="Maximum version" />
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      name="max-version"
+                      min="1"
+                      max="40"
+                      value="40"
+                      aria-label="Maximum version"
+                    />
                   </label>
                 </div>
               </fieldset>
