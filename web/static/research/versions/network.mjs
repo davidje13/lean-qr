@@ -1,0 +1,264 @@
+import { SubmitForm } from '../harness/SubmitForm.mjs';
+import { diagnose, makeLink, makeTest } from '../harness/test-runner.mjs';
+import {
+  animateTransition,
+  make,
+  makeButton,
+  pageVisible,
+  randomStr,
+} from '../utils.mjs';
+
+export async function runNetwork(container, title, manager, results) {
+  await new Promise((resolve) => {
+    title.textContent = ' \u2014 Introduction';
+    container.replaceChildren(
+      make('p', {}, [
+        'You will be shown a series of QR Codes containing links. Please scan each code as it appears and follow the link. The test results will be captured automatically, along with information about the device you are using, and a new QR Code will be displayed.',
+      ]),
+      make('p', {}, [
+        `In total, you will need to scan between ${manager.minimumTests()} and ${results.total()} QR Codes (the better your device\u2019s support for QR Code features, the fewer codes it will need to scan).`,
+      ]),
+      make('p', {}, [
+        'Once you have finished scanning all the codes, you will be shown the results (as well as automatically captured details about your device) and given the choice of whether you wish to submit this data to be made publicly available, or discard it.',
+      ]),
+      make('div', { class: 'h big' }, [
+        makeButton({}, () => window.location.reload(), ['Back']),
+        makeButton({}, resolve, ['Begin']),
+      ]),
+    );
+  });
+  container.replaceChildren(make('p', {}, ['Please wait...']));
+
+  let previousNoScan = false;
+  while (true) {
+    const test = manager.pickNextTest(results, { allowBatch: true });
+    if (!test) {
+      break;
+    }
+    for (const t of test.parts) {
+      results.get(t.key).begin(test.parts.length);
+    }
+    title.textContent = ` \u2014 ${test.name}`;
+    const { answerRaw, answerParts, client } = await runNetworkStage(
+      container,
+      test,
+    );
+    results.setClientData(client);
+    if (answerRaw !== null) {
+      previousNoScan = false;
+      results.addRawResult(
+        test.parts.map((p) => p.key),
+        answerRaw,
+      );
+    } else if (previousNoScan && results.pass() > 0) {
+      previousNoScan = false;
+      // two consecutive QR codes have failed to scan; this may mean the
+      // device is "stuck" and only the first scan should be considered
+      // failed (this behaviour is observed with iPhones). Show a test
+      // code which should scan successfully. If it fails, show guidance
+      // and have the user retry the second scan.
+      const recoveryNeeded = await recover(container, title);
+      if (recoveryNeeded) {
+        continue; // retry current test rather than recording potentially invalid results
+      }
+    } else {
+      previousNoScan = true;
+    }
+    for (const t of test.parts) {
+      const handler = results.get(t.key);
+      const observed = answerParts.get(t.key);
+      if (observed === null) {
+        handler.lost();
+      } else {
+        try {
+          diagnose(t, observed);
+          handler.pass();
+        } catch (err) {
+          handler.fail(err);
+        }
+      }
+    }
+  }
+
+  const form = new SubmitForm(results);
+  await form.display(container, title);
+}
+
+async function runNetworkStage(container, test) {
+  const canvas = document.createElement('canvas');
+  while (true) {
+    const basePath = await getCommunicationURL();
+    makeTest({ ...test, data: makeLink(basePath, test.parts) }, canvas);
+
+    let tmNoScan;
+    let tmExpire;
+    const buttons = [];
+    const ac = new AbortController();
+    const answer = await new Promise((resolve) => {
+      const noScan = makeButton({}, () => resolve({ state: 'noscan' }), [
+        'Code not scanning? Click here.',
+      ]);
+      noScan.style.visibility = 'hidden';
+      const retry = makeButton({}, () => resolve({ state: 'retry' }), [
+        'Retry',
+      ]);
+      retry.style.display = 'none';
+      buttons.push(noScan, retry);
+
+      animateTransition(() => {
+        container.replaceChildren(
+          canvas,
+          make('div', { class: 'h sm' }, buttons),
+        );
+      }, ['next']);
+      tmNoScan = setTimeout(() => {
+        noScan.style.visibility = 'visible';
+      }, 3000);
+      const expired = () => {
+        clearTimeout(tmExpire);
+        tmExpire = null;
+        canvas.replaceWith(
+          make('div', { class: 'expired' }, ['QR Code expired.']),
+        );
+        noScan.replaceChildren('Code failed to scan');
+        retry.style.display = 'inline';
+      };
+      tmExpire = setTimeout(expired, (5 * 60 - 30) * 1000);
+      pollCommunicationURL(basePath, ac.signal).then(
+        (data) => {
+          if (data) {
+            resolve({ state: 'data', data });
+          } else if (tmExpire) {
+            expired();
+          }
+        },
+        () => {},
+      );
+    });
+    ac.abort();
+    for (const button of buttons) {
+      button.disabled = true;
+    }
+    clearTimeout(tmNoScan);
+    clearTimeout(tmExpire);
+    switch (answer.state) {
+      case 'data':
+        canvas.replaceWith(make('div', { class: 'icon' }, ['\u2705\uFE0F']));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return {
+          answerRaw: answer.data.q,
+          answerParts: new URLSearchParams(answer.data.q),
+          client: answer.data.client,
+        };
+      case 'noscan':
+        canvas.replaceWith(make('div', { class: 'icon' }, ['\u274C\uFE0F']));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return {
+          answerRaw: null,
+          answerParts: new URLSearchParams(),
+          client: null,
+        };
+      case 'retry':
+        break; // loop
+    }
+  }
+}
+
+async function recover(container, title) {
+  let didFail = false;
+  while (true) {
+    title.textContent = ' \u2014 Confirmation';
+    const confirmation = await runNetworkStage(container, {
+      parts: [{ key: 'confirm', ascii: 'y' }],
+    });
+    if (confirmation.answerParts.get('confirm') === 'y') {
+      break;
+    }
+    // test code failed to scan: show guidance then retry previous test
+
+    didFail = true;
+    await new Promise((resolve) => {
+      title.textContent = ' \u2014 Scanner error';
+      container.replaceChildren(
+        make('p', {}, [
+          'Your device appears to be "stuck". This happens for some devices after scanning an unsupported QR Code. Switching to another app and back again is usually enough to fix this. If that does not work, fully closing and re-opening the app, or even restarting the device, may be required. When you are ready: press "Ready" to scan a QR Code which will confirm if the issue has been resolved.',
+        ]),
+        make('div', { class: 'h' }, [makeButton({}, resolve, ['Ready'])]),
+      );
+    });
+  }
+  if (!didFail) {
+    return false;
+  }
+
+  await new Promise((resolve) => {
+    title.textContent = ' \u2014 Error resolved';
+    container.replaceChildren(
+      make('p', {}, [
+        'Your device is scanning QR Codes correctly again. Press "Continue" to continue with the test. Don\u2019t worry if you encounter more unscannable codes; most devices are not able to scan all of them.',
+      ]),
+      make('div', { class: 'h' }, [
+        makeButton({}, resolve, ['Continue testing']),
+      ]),
+    );
+  });
+  return true;
+}
+
+async function getCommunicationURL() {
+  let delay = 5000;
+  while (true) {
+    const id = randomStr(20);
+    const path = `/r/${encodeURIComponent(id)}`;
+    try {
+      const rPut = await fetch(path, { method: 'PUT' });
+      switch (rPut.status) {
+        case 201: // success
+          return new URL(path, document.location.href);
+        case 409: // duplicate; try another ID (no backoff)
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          break;
+        case 507: // server busy
+        default:
+          throw new Error(`HTTP error ${rPut.status}`);
+      }
+    } catch (err) {
+      console.warn('failed to get communication ID', err);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      await pageVisible();
+      delay = Math.min(delay * 1.5, 60000);
+    }
+  }
+}
+
+async function pollCommunicationURL(url, signal) {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+
+  let delay = 1000;
+  while (true) {
+    await pageVisible();
+    signal.throwIfAborted();
+    try {
+      const r = await fetch(url + '?poll=y', { signal });
+      switch (r.status) {
+        case 200: // done
+          return await r.json();
+        case 204: // timeout
+          delay = 1000;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          break;
+        case 410: // expired
+        case 404: // not found
+        default:
+          return null;
+      }
+    } catch (err) {
+      if (signal.aborted) {
+        throw err;
+      }
+      console.warn('failed to read communication URL', err);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(delay * 1.5, 60000);
+    }
+  }
+}

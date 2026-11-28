@@ -1,0 +1,289 @@
+:root {
+  --background: #ffffff;
+  --color: #111111;
+  --border: #808080;
+  --margin: 10px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--color);
+  font: 1em sans-serif;
+  line-height: 1.8;
+}
+
+article {
+  display: grid;
+  height: 100lvh;
+  grid-template-columns: minmax(80lvh, auto) minmax(10rem, 30rem);
+  grid-template-rows: min-content 1fr;
+  grid-template-areas: 'h r' 'm r';
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+@media (max-aspect-ratio: 1.3) {
+  article {
+    height: auto;
+    min-height: 100lvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: min-content auto max-content;
+    grid-template-areas: 'h' 'm' 'r';
+  }
+
+  #results {
+    overflow: visible;
+  }
+}
+
+h1 {
+  grid-area: h;
+  margin: 5px 10px 0;
+  font-size: 1.2em;
+  font-weight: bold;
+}
+
+#view {
+  grid-area: m;
+  padding: 10px 20px;
+  overflow: auto;
+}
+
+#results {
+  grid-area: r;
+  overflow: auto;
+  box-shadow: 0 0 0 1px var(--border);
+
+  &.empty {
+    background: #f8f8f8;
+  }
+
+  table {
+    margin: 0 0 60px;
+    width: 100%;
+    border-collapse: collapse;
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #eeeeee;
+    }
+
+    th,
+    td {
+      border: none;
+      padding: 2px 20px;
+      text-align: left;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8f8f8;
+    }
+
+    .status {
+      width: 8rem;
+    }
+  }
+}
+
+footer {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  background: var(--background);
+  padding: 0 30px 0 10px;
+  border-top-left-radius: 5px;
+}
+
+p {
+  max-width: 60rem;
+  margin: 5px auto 20px;
+}
+
+.h {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 20px;
+}
+
+canvas,
+.icon,
+.expired {
+  width: max(200px, calc(95lvh - 10rem));
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto 20px;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.icon,
+.expired {
+  display: grid;
+  text-align: center;
+  align-content: center;
+}
+
+.icon {
+  font-size: min(10em, 70lvw);
+  animation: 0.2s ease-out zoom;
+}
+
+button,
+input[type='submit'] {
+  width: 180px;
+  min-height: 100px;
+  font-size: 1.1em;
+  padding: 10px 15px;
+  border-radius: 10px;
+  border: 2px solid #ccccdd;
+  user-select: none;
+
+  &.zoom {
+    font-size: 2em;
+  }
+
+  &:disabled {
+    background: #dddddd;
+    border-color: #bbbbbb;
+  }
+
+  &:not(:disabled) {
+    background: #eeeeff;
+    box-shadow: inset 0 2px 4px #ffffff;
+    cursor: pointer;
+
+    &:hover {
+      background: #f4f4ff;
+    }
+
+    &:active {
+      background: #d8d8ee;
+      box-shadow: inset 0 2px 4px #00000011;
+      padding: 11px 15px 9px;
+    }
+  }
+}
+
+.sm button,
+input[type='submit'] {
+  width: auto;
+  min-height: 0;
+  border-radius: 5px;
+}
+
+.big button {
+  width: 220px;
+  min-height: 100px;
+}
+
+form {
+  max-width: 30rem;
+  margin: 20px auto;
+  display: flex;
+  flex-flow: column;
+  gap: 10px;
+
+  p {
+    margin: 0;
+  }
+
+  .data-preview {
+    margin: 0;
+    padding: 10px;
+    max-height: 10rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: auto;
+  }
+
+  label {
+    display: flex;
+    flex-flow: column;
+  }
+
+  label:has(input[type='checkbox']) {
+    flex-flow: row;
+    gap: 5px;
+    align-items: baseline;
+  }
+
+  input[type='text'] {
+    padding: 5px 10px;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #333333;
+    --section-background: #222222;
+    --color: #f8f8f8;
+  }
+}
+
+@keyframes zoom {
+  from {
+    transform: scale(0.6);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.3s;
+}
+
+html:active-view-transition {
+  :root {
+    view-transition-name: none;
+  }
+
+  #view {
+    view-transition-name: view;
+  }
+}
+
+html:active-view-transition-type(next) {
+  &::view-transition-old(view) {
+    animation-name: slide-to-left;
+  }
+
+  &::view-transition-new(view) {
+    animation-name: slide-from-right;
+  }
+}
+
+@keyframes slide-to-left {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+
+  to {
+    transform: translate(-100px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translate(100px, 0);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

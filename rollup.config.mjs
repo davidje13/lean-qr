@@ -80,15 +80,39 @@ const targets = [
     plugins,
   },
   {
+    input: 'web/static/research/index.mjs',
+    output: { file: 'web/build/static/research/index.min.mjs', format: 'esm' },
+    plugins,
+    filter: 'web-frontend',
+  },
+  {
     input: 'web/static/index.mjs',
     output: { file: 'web/build/static/index.min.mjs', format: 'esm' },
     plugins,
     filter: 'web-frontend',
   },
   {
-    input: 'web/generate-code.mjs',
+    input: 'web/server/generate-code.mjs',
     external: ['web-listener'],
-    output: { file: 'web/build/generate-code.mjs', format: 'esm' },
+    output: { file: 'web/build/server/generate-code.mjs', format: 'esm' },
+    plugins: [nodeResolve(), minify],
+  },
+  {
+    input: 'web/server/research/communication.mjs',
+    external: ['web-listener'],
+    output: {
+      file: 'web/build/server/research/communication.mjs',
+      format: 'esm',
+    },
+    plugins: [nodeResolve(), minify],
+  },
+  {
+    input: 'web/server/research/submit.mjs',
+    external: ['web-listener'],
+    output: {
+      file: 'web/build/server/research/submit.mjs',
+      format: 'esm',
+    },
     plugins: [nodeResolve(), minify],
   },
 ];

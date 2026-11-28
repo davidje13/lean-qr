@@ -1,8 +1,8 @@
 import { getFormData, Router } from 'web-listener';
-import { correction, generate, mode } from '../src/index.mjs';
-import { toSvgSource } from '../src/extras/svg.mjs';
-import { toPngBuffer, toPngDataURL } from '../src/extras/node_export.mjs';
-import { readError } from '../src/extras/errors.mjs';
+import { correction, generate, mode } from '../../src/index.mjs';
+import { toSvgSource } from '../../src/extras/svg.mjs';
+import { toPngBuffer, toPngDataURL } from '../../src/extras/node_export.mjs';
+import { readError } from '../../src/extras/errors.mjs';
 
 const router = new Router();
 export default router;

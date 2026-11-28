@@ -1,0 +1,39 @@
+body {
+  font: 1em sans-serif;
+  line-height: 1.4;
+  text-align: center;
+}
+
+body.success {
+  background: #99ff66;
+  color: #112200;
+}
+
+body.error {
+  background: #ffccaa;
+  color: #221100;
+}
+
+p {
+  margin: 0 0 20px;
+}
+
+.icon {
+  margin-top: 80px;
+  font-size: min(10em, 70lvw);
+  animation: 0.2s ease-out zoom;
+}
+
+.info {
+  font-size: 0.9em;
+}
+
+@keyframes zoom {
+  from {
+    transform: scale(0.6);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
