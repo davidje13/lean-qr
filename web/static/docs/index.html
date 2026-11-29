@@ -1873,8 +1873,8 @@ ascii.<span class="property">est</span> = (value, version) =&gt; (
         <h2>Comparison With Other Libraries</h2>
         <a id="comparison"></a>
         <p>
-          Many other QR Code generating libraries exist, with some offering additional out-of-the-box visual features
-          over lean-qr:
+          Many other QR Code generating libraries exist, with some offering additional out-of-the-box visual features,
+          or higher performance when generating large quantities of QR Codes:
         </p>
         <div class="wide">
           <table>
@@ -1882,8 +1882,8 @@ ascii.<span class="property">est</span> = (value, version) =&gt; (
               <tr>
                 <th rowspan="2">library</th>
                 <th rowspan="2">version</th>
-                <th rowspan="2">size / compressed<br />(as packaged<sup>&starf;&starf;</sup>)</th>
-                <th rowspan="2">performance<sup>&starf;</sup><br />(codes per second)</th>
+                <th rowspan="2">size / compressed<br />(as packaged<sup>&starf;</sup>)</th>
+                <th rowspan="2">performance<sup>&starf;&starf;</sup><br />(codes per second)</th>
                 <th colspan="2">platforms</th>
                 <th colspan="6">supported encodings</th>
                 <th colspan="6">supported outputs</th>
@@ -2168,7 +2168,7 @@ ascii.<span class="property">est</span> = (value, version) =&gt; (
                 </td>
                 <td>0.7.2</td>
                 <td class="R">43.7kB / 14.2kB</td>
-                <td>25000 / &#x274C; / &#x274C;</td>
+                <td>25000 / &#x274C; / 660</td>
                 <td class="C" title="yes">&#x2705;</td>
                 <td class="C" title="yes">&#x2705;</td>
                 <td class="C" title="yes">&#x2705;</td>
@@ -2181,7 +2181,7 @@ ascii.<span class="property">est</span> = (value, version) =&gt; (
                 <td class="C" title="no">&#x274C;</td>
                 <td class="C" title="yes">&#x2705;</td>
                 <td class="C" title="no">&#x274C;</td>
-                <td class="C" title="yes">&#x2705;<sup>13</sup></td>
+                <td class="C" title="uncompressed">&#x2705;<sup>13</sup></td>
                 <td class="C" title="yes">&#x2705;</td>
                 <td></td>
               </tr>
@@ -2189,12 +2189,12 @@ ascii.<span class="property">est</span> = (value, version) =&gt; (
           </table>
         </div>
         <p>
-          <sup>&starf;</sup> Measured in codes per second (higher is better). See
-          <a href="#performance">methodology</a>.
+          <sup>&starf;</sup> Sizes are measured directly from distributed code. Some libraries can be made smaller by
+          applying dead code removal and minification at build time.
         </p>
         <p>
-          <sup>&starf;&starf;</sup> Sizes are measured directly from package contents. Some libraries can be made
-          smaller by applying dead code removal and minification at build time.
+          <sup>&starf;&starf;</sup> Measured in codes per second (higher is better). See
+          <a href="#performance">methodology</a>.
         </p>
         <p><sup>&dagger;</sup> Takes 5&ndash;20ms to initialise when imported.</p>
         <p><sup>&dagger;&dagger;</sup> Takes 10&ndash;100ms to initialise when imported.</p>

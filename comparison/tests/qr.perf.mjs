@@ -5,5 +5,5 @@ runPerformanceTest(
   () => import('../build/qr.mjs'),
   ({ default: encodeQR }) =>
     (message) =>
-      encodeQR(message, 'term'),
+      encodeQR(message, 'term', { ecc: 'low', border: 4 }),
 );
