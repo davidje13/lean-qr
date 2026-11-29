@@ -33,6 +33,7 @@ sed -e "s/require('.\\/canvas')/require('.\\/canvas-proxy.js')/" < node_modules/
 sed -e "s/require('.\\/canvas')/()=>document.createElement('canvas')/" < node_modules/qruri/index.js > build/qruri-browser.js;
 cp node_modules/qruri/canvas.js build/canvas-proxy.js;
 cp node_modules/qr/index.js build/qr.mjs;
+cp node_modules/uqr/dist/index.mjs build/uqr.mjs;
 npm run --silent build;
 
 echo;
@@ -62,6 +63,7 @@ measure() {
   printf "qrjs2:                      $(measure build/qrjs2.js)\n";
   printf "qruri:                      $(measure node_modules/qruri/index.js)\n";
   printf "qr:                         $(measure build/qr.mjs)\n";
+  printf "uqr:                        $(measure build/uqr.mjs)\n";
 } | tee results/sizes.txt;
 
 # We (ab)use lean-test to get browser runners for our tests, but to get output from it
