@@ -16,7 +16,7 @@ export const correctionData = (version, totalBytes) => (correctionIndex) => {
   const g1s = gs - ecs;
 
   return {
-    _capacityBytes: g1n * g1s + g2n * g1s + g2n,
+    _capacityBytes: totalBytes - totalGroups * ecs,
     _groups: [
       [g1n, g1s],
       [g2n, g1s + 1],
