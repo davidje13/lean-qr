@@ -27,11 +27,11 @@ export const drawFrame = ({ size, _data }, version) => {
     }
   };
 
-  const numAlignmentM = ((version / 7) | 0) + 1;
+  const numAlignmentM = -~(version / 7);
   // alignment boxes must always be positioned on even pixels
   // and are spaced evenly from the bottom right (except top and left which are always 6)
-  // the 0.75 (1-0.25) avoids a quirk in the spec for version 32
-  const stepAlignment = (((size - 13) / numAlignmentM / 2 + 0.75) | 0) * 2;
+  // the 1.5 (= 2*(1-0.25)) avoids a quirk in the spec for version 32
+  const stepAlignment = ((size - 13) / numAlignmentM + 1.5) & ~1;
   if (version > 1) {
     for (let i = size - 7; i > 8; i -= stepAlignment) {
       for (let j = i; j > 8; j -= stepAlignment) {
@@ -48,8 +48,8 @@ export const drawFrame = ({ size, _data }, version) => {
       j < 7;
       ++j
     ) {
-      for (let i = 12; i-- > 9; dat >>= 1) {
-        _data[j * size - i] = 2 | (dat & 1);
+      for (let i = 3; i--; dat >>= 1) {
+        _data[j * size - i - 9] = 2 | (dat & 1);
       }
     }
   }
@@ -70,10 +70,10 @@ export const drawFrame = ({ size, _data }, version) => {
 
 export const getPath = ({ size, _data }) => {
   const result = [];
-  for (let xB = size - 2, y = size, dirY = -1; xB >= 0; xB -= 2) {
+  for (let xB = size, y = size, dirY = -1; (xB -= 2) >= 0; dirY *= -1) {
     if (xB === 5) {
       // special case: skip vertical timing pattern line
-      xB = 4;
+      --xB;
     }
     while (((y += dirY), y !== -1 && y !== size)) {
       const p = y * size + xB;
@@ -84,7 +84,6 @@ export const getPath = ({ size, _data }) => {
         result.push(p);
       }
     }
-    dirY *= -1;
   }
   return result;
 };

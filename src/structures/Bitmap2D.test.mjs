@@ -176,6 +176,53 @@ describe('Bitmap2D', () => {
       expect(imageData.data[p + 2]).toEqual(0x00);
       expect(imageData.data[p + 3]).toEqual(0xff);
     });
+
+    it('uses the specified "on" and "off" colours', () => {
+      const canvas = document.createElement('canvas');
+      TEST_IMAGE.toCanvas(canvas, { on: [1, 2, 3], off: [4, 5, 6] });
+
+      expect(canvas.width).toEqual(11);
+      expect(canvas.height).toEqual(11);
+
+      const imageData = canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height);
+      expect(imageData.data[0]).toEqual(0x04);
+      expect(imageData.data[1]).toEqual(0x05);
+      expect(imageData.data[2]).toEqual(0x06);
+      expect(imageData.data[3]).toEqual(0xff);
+
+      const p = (4 * imageData.width + 4) * 4;
+      expect(imageData.data[p + 0]).toEqual(0x01);
+      expect(imageData.data[p + 1]).toEqual(0x02);
+      expect(imageData.data[p + 2]).toEqual(0x03);
+      expect(imageData.data[p + 3]).toEqual(0xff);
+    });
+
+    it('uses the specified "on" and "off" alpha if given', () => {
+      const canvas = document.createElement('canvas');
+      TEST_IMAGE.toCanvas(canvas, {
+        on: [1, 2, 3, 0xfd],
+        off: [4, 5, 6, 0xfe],
+      });
+
+      expect(canvas.width).toEqual(11);
+      expect(canvas.height).toEqual(11);
+
+      const imageData = canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height);
+      expect(imageData.data[0]).toEqual(0x04);
+      expect(imageData.data[1]).toEqual(0x05);
+      expect(imageData.data[2]).toEqual(0x06);
+      expect(imageData.data[3]).toEqual(0xfe);
+
+      const p = (4 * imageData.width + 4) * 4;
+      expect(imageData.data[p + 0]).toEqual(0x01);
+      expect(imageData.data[p + 1]).toEqual(0x02);
+      expect(imageData.data[p + 2]).toEqual(0x03);
+      expect(imageData.data[p + 3]).toEqual(0xfd);
+    });
   });
 
   describe('toDataURL', () => {
