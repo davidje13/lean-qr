@@ -34,8 +34,8 @@ export const generate = (
     }
     const versionCorrection = correctionData(version, base.p.length >> 3);
     const correction = versionCorrection(correctionLevel);
-    if (correction._capacityBytes >= 3 + (version > 9) + content.length) {
-      let p = version > 9 ? 3 : 2;
+    let p = 2 + (version > 9);
+    if (correction._capacityBytes > p + content.length) {
       data[p++] = content.length;
 
       // utf8 content
@@ -58,14 +58,12 @@ export const generate = (
       //return code;
 
       // pick best mask
-      return masks
-        .map((m, maskId) => {
-          const masked = Bitmap2D(code.size, code._data);
-          applyMask(masked, m, maskId, correctionLevel);
-          masked.s = scoreCode(masked);
-          return masked;
-        })
-        .sort((a, b) => a.s - b.s)[0];
+      return masks.reduce((best, m, maskId) => {
+        const masked = Bitmap2D(code.size, code._data);
+        applyMask(masked, m, maskId, correctionLevel);
+        masked.s = scoreCode(masked);
+        return !best || masked.s < best.s ? masked : best;
+      }, 0);
     }
   }
   fail(ERROR_TOO_MUCH_DATA);

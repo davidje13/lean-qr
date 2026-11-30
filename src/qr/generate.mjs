@@ -78,15 +78,18 @@ export const generate = (
       const code = Bitmap2D(base.size, base._data);
       drawCode(code, base.p, calculateEC(data._bytes, correction));
 
+      if (masks[mask]) {
+        applyMask(code, masks[mask], mask, cl);
+        return code;
+      }
+
       // pick best mask
-      return (masks[mask] ? [masks[mask]] : masks)
-        .map((m, maskId) => {
-          const masked = Bitmap2D(code.size, code._data);
-          applyMask(masked, m, mask ?? maskId, cl);
-          masked.s = masks[mask] ? 0 : scoreCode(masked);
-          return masked;
-        })
-        .reduce((best, masked) => (masked.s < best.s ? masked : best));
+      return masks.reduce((best, m, maskId) => {
+        const masked = Bitmap2D(code.size, code._data);
+        applyMask(masked, m, maskId, cl);
+        masked.s = scoreCode(masked);
+        return !best || masked.s < best.s ? masked : best;
+      }, 0);
     }
   }
   fail(ERROR_TOO_MUCH_DATA);

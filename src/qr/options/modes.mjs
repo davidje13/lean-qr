@@ -43,29 +43,28 @@ const makeMode = (
   return wrappedFn;
 };
 
+const versionSizeExt = (version) => ((version + 8) / 17) << 1;
+
 const numeric = makeMode(
   (value) => (data, version) => {
     data.push(0b0001, 4);
-    data.push(value.length, 10 + (version > 26) * 2 + (version > 9) * 2);
+    data.push(value.length, 10 + versionSizeExt(version));
     let i = 0;
     for (; i < value.length - 2; i += 3) {
       data.push(+value.slice(i, i + 3), 10);
     }
-    if (i < value.length - 1) {
-      data.push(+value.slice(i), 7);
-    } else if (i < value.length) {
-      data.push(+value[i], 4);
+    if (i < value.length) {
+      data.push(+value.slice(i), 1 + (value.length - i) * 3);
     }
   },
   (x) => /[0-9]/.test(x),
-  (count, version) =>
-    14 + (version > 26) * 2 + (version > 9) * 2 + (count * 10) / 3,
+  (count, version) => 14 + versionSizeExt(version) + (count * 10) / 3,
 );
 
 const alphaNumeric = makeMode(
   (value) => (data, version) => {
     data.push(0b0010, 4);
-    data.push(value.length, 9 + (version > 26) * 2 + (version > 9) * 2);
+    data.push(value.length, 9 + versionSizeExt(version));
     let i = 0;
     for (; i < value.length - 1; i += 2) {
       data.push(alnum(value[i]) * 45 + alnum(value[i + 1]), 11);
@@ -74,8 +73,8 @@ const alphaNumeric = makeMode(
       data.push(alnum(value[i]), 6);
     }
   },
-  (c) => alnum(c) >= 0,
-  (count, version) => 13 + (version > 26) * 2 + (version > 9) * 2 + count * 5.5,
+  (c) => alnum(c) + 1,
+  (count, version) => 13 + versionSizeExt(version) + count * 5.5,
 );
 
 // Unicode codepoints and ISO-8859-1 overlap for first 256 chars
@@ -123,13 +122,13 @@ let shiftJISMap = () => {
 const shift_jis = makeMode(
   (value) => (data, version) => {
     data.push(0b1000, 4);
-    data.push(value.length, 8 + (version > 26) * 2 + (version > 9) * 2);
+    data.push(value.length, 8 + versionSizeExt(version));
     for (const c of value) {
       data.push(shiftJISMap().get(c), 13);
     }
   },
   (c) => shiftJISMap().has(c),
-  (count, version) => 12 + (version > 26) * 2 + (version > 9) * 2 + count * 13,
+  (count, version) => 12 + versionSizeExt(version) + count * 13,
 );
 shift_jis._composable = true;
 

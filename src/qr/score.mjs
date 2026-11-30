@@ -12,11 +12,9 @@ export const scoreCode = ({ size, _data }, score = 0, totalOn = 0) => {
         if (state & matches) {
           score += 40;
         }
-        if (cur ^ last) {
-          consec = 0;
-        }
+        consec = cur ^ last ? 0 : consec + 1;
+        score += consec === 4 ? 3 : consec > 4;
         last = cur;
-        score += ++consec === 5 ? 3 : consec > 5;
       }
     }
     if (i) {

@@ -96,17 +96,15 @@ export const applyMask = ({ size, _data }, mask, maskId, ecLevel) => {
   for (let j = 0; j < size; ++j) {
     for (let i = 0; i < size; ++i) {
       const p = j * size + i;
-      _data[p] ^= !(mask(i, j) || _data[p] & 2);
+      _data[p] ^= !(mask(i, j) | (_data[p] & 2));
     }
   }
   const info = ((ecLevel ^ 1) << 3) | maskId;
   let pattern = 0b101010000010010 ^ remBinPoly(info, 0b10100110111, 10);
   for (let i = 0; i++ < 8; pattern >>= 1) {
-    _data[(i - (i < 7)) * size + 8] = pattern & 1;
-    _data[9 * size - i] = pattern & 1;
+    _data[(i - (i < 7)) * size + 8] = _data[9 * size - i] = pattern & 1;
   }
   for (let i = 8; --i, pattern; pattern >>= 1) {
-    _data[8 * size + i - (i < 7)] = pattern & 1;
-    _data[(size - i) * size + 8] = pattern & 1;
+    _data[8 * size + i - (i < 7)] = _data[(size - i) * size + 8] = pattern & 1;
   }
 };
