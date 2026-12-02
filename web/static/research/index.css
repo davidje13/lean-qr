@@ -1,8 +1,46 @@
 :root {
   --background: #ffffff;
+  --alt-background: #f8f8f8;
+  --head-background: #eeeeee;
   --color: #111111;
   --border: #808080;
+  --button-back: #eeeeff;
+  --button-border: #ccccdd;
+  --button-text: #000000;
+  --button-highlight: #ffffff;
+  --button-hover-back: #f4f4ff;
+  --button-press-back: #d8d8ee;
+  --button-disabled-back: #dddddd;
+  --button-disabled-border: #bbbbbb;
+  --button-disabled-text: #333333;
+  --link-text: #0000cc;
   --margin: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #333333;
+    --alt-background: #444444;
+    --head-background: #666666;
+    --color: #f8f8f8;
+    --border: #808080;
+    --button-back: #445599;
+    --button-border: #111155;
+    --button-text: #ffffff;
+    --button-highlight: #6677ee;
+    --button-hover-back: #446699;
+    --button-press-back: #334477;
+    --button-disabled-back: #444444;
+    --button-disabled-border: #111111;
+    --button-disabled-text: #cccccc;
+    --link-text: #66ccff;
+  }
+}
+
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
@@ -12,6 +50,11 @@ body {
   color: var(--color);
   font: 1em sans-serif;
   line-height: 1.8;
+}
+
+a:link,
+a:visited {
+  color: var(--link-text);
 }
 
 article {
@@ -25,6 +68,11 @@ article {
 }
 
 @media (max-aspect-ratio: 1.3) {
+  html {
+    overflow: auto;
+    overscroll-behavior: auto;
+  }
+
   article {
     height: auto;
     min-height: 100lvh;
@@ -57,7 +105,7 @@ h1 {
   box-shadow: 0 0 0 1px var(--border);
 
   &.empty {
-    background: #f8f8f8;
+    background: var(--alt-background);
   }
 
   table {
@@ -68,7 +116,7 @@ h1 {
     thead th {
       position: sticky;
       top: 0;
-      background: #eeeeee;
+      background: var(--head-background);
     }
 
     th,
@@ -79,7 +127,7 @@ h1 {
     }
 
     tr:nth-child(even) td {
-      background: #f8f8f8;
+      background: var(--alt-background);
     }
 
     .status {
@@ -142,7 +190,7 @@ input[type='submit'] {
   font-size: 1.1em;
   padding: 10px 15px;
   border-radius: 10px;
-  border: 2px solid #ccccdd;
+  border: 2px solid var(--button-border);
   user-select: none;
 
   &.zoom {
@@ -150,21 +198,23 @@ input[type='submit'] {
   }
 
   &:disabled {
-    background: #dddddd;
-    border-color: #bbbbbb;
+    background: var(--button-disabled-back);
+    border-color: var(--button-disabled-border);
+    color: var(--button-disabled-text);
   }
 
   &:not(:disabled) {
-    background: #eeeeff;
-    box-shadow: inset 0 2px 4px #ffffff;
+    background: var(--button-back);
+    color: var(--button-text);
+    box-shadow: inset 0 2px 4px var(--button-highlight);
     cursor: pointer;
 
     &:hover {
-      background: #f4f4ff;
+      background: var(--button-hover-back);
     }
 
     &:active {
-      background: #d8d8ee;
+      background: var(--button-press-back);
       box-shadow: inset 0 2px 4px #00000011;
       padding: 11px 15px 9px;
     }
@@ -185,7 +235,7 @@ input[type='submit'] {
 
 form {
   max-width: 30rem;
-  margin: 20px auto;
+  margin: 20px auto 100px;
   display: flex;
   flex-flow: column;
   gap: 10px;
@@ -219,14 +269,6 @@ form {
     font-size: 1rem;
     border: 1px solid var(--border);
     border-radius: 2px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #333333;
-    --section-background: #222222;
-    --color: #f8f8f8;
   }
 }
 
