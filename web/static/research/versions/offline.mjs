@@ -7,7 +7,7 @@ export async function runOffline(container, title, manager, results) {
     title.textContent = ' \u2014 Introduction';
     container.replaceChildren(
       make('p', {}, [
-        `You will be asked to scan up to ${results.total()} QR Codes on your device. After scanning each code, click the button which matches the text your device displays.`,
+        `You will be asked to scan up to ${results.total()} QR Codes on your device. After scanning each code, click the button which matches the text your device displays. The whole process usually takes a little over 5 minutes.`,
       ]),
       make('p', {}, [
         'Once the tests are complete, you will be shown the results, asked to enter details about your device, and given the choice of whether you wish to submit this data to be made publicly available, or discard it.',

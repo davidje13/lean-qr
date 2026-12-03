@@ -13,7 +13,7 @@ export async function runNetwork(container, title, manager, results) {
     title.textContent = ' \u2014 Introduction';
     container.replaceChildren(
       make('p', {}, [
-        'You will be shown a series of QR Codes containing links. Please scan each code as it appears and follow the link. The test results will be captured automatically, along with information about the device you are using, and a new QR Code will be displayed.',
+        'You will be shown a series of QR Codes containing links. Please scan each code as it appears and follow the link. The test results will be captured automatically, along with information about the device you are using, and a new QR Code will be displayed. The whole process usually takes less than 5 minutes.',
       ]),
       make('p', {}, [
         `In total, you will need to scan between ${manager.minimumTests()} and ${results.total()} QR Codes (the better your device\u2019s support for QR Code features, the fewer codes it will need to scan).`,

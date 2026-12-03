@@ -50,11 +50,15 @@ router.get('/:id', async (req, res) => {
     (req.headers['sec-fetch-mode'] ?? 'navigate') !== 'navigate' ||
     (req.headers['sec-fetch-site'] ?? 'none') !== 'none'
   ) {
-    res.statusCode = 400;
-    return sendHTML(
-      res,
-      '<html class="error"><p>Unexpected navigation.</p></body>',
+    // just log this for now to see why it's sometimes catching legitimate navigation
+    console.log(
+      `lean-qr research: sec-fetch-dest=${JSON.stringify(req.headers['sec-fetch-dest'] || '-')} sec-fetch-mode=${JSON.stringify(req.headers['sec-fetch-mode'] || '-')} sec-fetch-site=${JSON.stringify(req.headers['sec-fetch-site'] || '-')}`,
     );
+    //res.statusCode = 400;
+    //return sendHTML(
+    //  res,
+    //  `<html class="error"><p>Unexpected navigation:</p><pre>sec-fetch-dest: ${encodeHTML(req.headers['sec-fetch-dest'] || '-')}\nsec-fetch-mode: ${encodeHTML(req.headers['sec-fetch-mode'] || '-')}\nsec-fetch-site: ${encodeHTML(req.headers['sec-fetch-site'] || '-')}</pre></body>`,
+    //);
   }
 
   const data = JSON.stringify({ client: getUADetails(req), q: search });
@@ -101,3 +105,10 @@ const sendHTML = (res, ...content) => {
     'utf-8',
   );
 };
+
+const encodeHTML = (v) =>
+  v
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
