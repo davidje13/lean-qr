@@ -101,6 +101,8 @@ export class TestResults extends EventTarget {
         Object.defineProperty(this.clientData, k, {
           value: v,
           enumerable: true,
+          configurable: true,
+          writable: true,
         });
       }
     }
