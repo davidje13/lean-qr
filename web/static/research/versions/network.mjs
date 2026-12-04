@@ -39,14 +39,17 @@ export async function runNetwork(container, title, manager, results) {
       results.get(t.key).begin(test.parts.length);
     }
     title.textContent = ` \u2014 ${test.name}`;
-    const { answerRaw, answerParts, client } = await runNetworkStage(
+    const { begin, answerRaw, answerParts, client } = await runNetworkStage(
       container,
       test,
     );
+    const resultTime = Date.now();
     results.setClientData(client);
     if (answerRaw !== null) {
       previousNoScan = false;
       results.addRawResult(
+        begin,
+        resultTime,
         test.parts.map((p) => p.key),
         answerRaw,
       );
@@ -68,13 +71,13 @@ export async function runNetwork(container, title, manager, results) {
       const handler = results.get(t.key);
       const observed = answerParts.get(t.key);
       if (observed === null) {
-        handler.lost();
+        handler.lost(resultTime);
       } else {
         try {
           diagnose(t, observed);
-          handler.pass();
+          handler.pass(resultTime);
         } catch (err) {
-          handler.fail(err);
+          handler.fail(resultTime, err);
         }
       }
     }
@@ -88,6 +91,7 @@ async function runNetworkStage(container, test) {
   const canvas = document.createElement('canvas');
   let consecFailures = 0;
   while (true) {
+    const begin = Date.now();
     const waitTimeout = setTimeout(() => {
       animateTransition(() => {
         container.replaceChildren(make('p', {}, 'Please wait\u2026'));
@@ -127,6 +131,7 @@ async function runNetworkStage(container, test) {
           );
         });
         return {
+          begin,
           answerRaw: 'error',
           answerParts: new URLSearchParams(),
           client: null,
@@ -193,6 +198,7 @@ async function runNetworkStage(container, test) {
         canvas.replaceWith(make('div', { class: 'icon' }, ['\u2705\uFE0F']));
         await new Promise((resolve) => setTimeout(resolve, 1000));
         return {
+          begin,
           answerRaw: answer.data.q,
           answerParts: new URLSearchParams(answer.data.q),
           client: answer.data.client,
@@ -201,6 +207,7 @@ async function runNetworkStage(container, test) {
         canvas.replaceWith(make('div', { class: 'icon' }, ['\u274C\uFE0F']));
         await new Promise((resolve) => setTimeout(resolve, 1000));
         return {
+          begin,
           answerRaw: null,
           answerParts: new URLSearchParams(),
           client: null,

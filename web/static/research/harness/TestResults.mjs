@@ -24,18 +24,21 @@ export class TestResults extends EventTarget {
         message: null,
         attemptedBatchSize: Number.POSITIVE_INFINITY,
         started: null,
+        completed: null,
         begin: (batchSize = 1) => {
           o.state = 'running';
           o.attemptedBatchSize = batchSize;
           o.started = Date.now();
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
         },
-        pass: () => {
+        pass: (resultTime) => {
           o.state = 'pass';
+          o.completed = resultTime;
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
         },
-        fail: (e) => {
+        fail: (resultTime, e) => {
           o.state = 'fail';
+          o.completed = resultTime;
           o.observed = e instanceof ExpectationError ? e.value : null;
           o.message = e instanceof Error ? e.message : String(e);
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
@@ -44,11 +47,14 @@ export class TestResults extends EventTarget {
               o2.state === 'pending' &&
               o2.test.require?.includes(o.test.key)
             ) {
-              o2.fail(new Error('skipped due to unmet requirement'));
+              o2.fail(
+                resultTime,
+                new Error('skipped due to unmet requirement'),
+              );
             }
           }
         },
-        lost: () => {
+        lost: (resultTime) => {
           if (o.attemptedBatchSize <= 1) {
             o.state = 'fail';
             o.observed = null;
@@ -56,6 +62,7 @@ export class TestResults extends EventTarget {
           } else {
             o.state = 'lost';
           }
+          o.completed = resultTime;
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
         },
       };
@@ -91,8 +98,13 @@ export class TestResults extends EventTarget {
     return this.results.size;
   }
 
-  addRawResult(keys, q) {
-    this.raw.push({ keys, q, time: Date.now() });
+  addRawResult(startTime, resultTime, keys, q) {
+    this.raw.push({
+      keys,
+      q,
+      time: resultTime,
+      delay: resultTime - startTime,
+    });
   }
 
   setClientData(client) {
@@ -119,6 +131,7 @@ export class TestResults extends EventTarget {
         key: r.test.key,
         state: r.state,
         started: r.started,
+        delay: r.started && r.completed ? r.completed - r.started : undefined,
         observed: r.observed ?? undefined,
         message: r.message ?? undefined,
       })),

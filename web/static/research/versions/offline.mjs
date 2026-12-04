@@ -26,7 +26,6 @@ export async function runOffline(container, title, manager, results) {
       break;
     }
     const result = results.get(test.key);
-    result.begin(1);
     makeTest(test, canvas);
     const expect = test.expect ?? test.ascii;
     const options = [{ value: expect }, { value: '\uFFFD' }];
@@ -44,14 +43,15 @@ export async function runOffline(container, title, manager, results) {
     title.textContent = ` \u2014 ${results.complete() + 1} / ${results.total()}: "${test.name}"`;
     await getUserAnswer(options, (buttons) =>
       animateTransition(() => {
+        result.begin(1);
         container.replaceChildren(canvas, make('div', { class: 'h' }, buttons));
       }, ['next']),
     )
       .then((observed) => {
         diagnose(test, observed);
-        result.pass();
+        result.pass(Date.now());
       })
-      .catch(result.fail);
+      .catch((err) => result.fail(Date.now(), err));
   }
 
   const form = new SubmitForm(results);

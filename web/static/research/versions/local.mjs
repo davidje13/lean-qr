@@ -34,7 +34,10 @@ export async function runLocal(container, title, manager, results) {
     }
     const result = results.get(test.key);
     result.begin(1);
-    await browserDetectQR(canvas, test).then(result.pass, result.fail);
+    await browserDetectQR(canvas, test).then(
+      () => result.pass(Date.now()),
+      (err) => result.fail(Date.now(), err),
+    );
   }
 
   const form = new SubmitForm(results);
