@@ -48,9 +48,8 @@ router.get('/:id', async (req, res) => {
   if (
     (req.headers['sec-fetch-dest'] ?? 'document') !== 'document' ||
     (req.headers['sec-fetch-mode'] ?? 'navigate') !== 'navigate' ||
-    (req.headers['sec-fetch-site'] ?? 'none') !== 'none'
+    !['none', 'cross-site'].includes(req.headers['sec-fetch-site'] ?? 'none') // Chrome on Android sets sec-fetch-site to 'cross-site' when opening QR code links
   ) {
-    // just log this for now to see why it's sometimes catching legitimate navigation
     console.log(
       `lean-qr research: sec-fetch-dest=${JSON.stringify(req.headers['sec-fetch-dest'] || '-')} sec-fetch-mode=${JSON.stringify(req.headers['sec-fetch-mode'] || '-')} sec-fetch-site=${JSON.stringify(req.headers['sec-fetch-site'] || '-')}`,
     );
