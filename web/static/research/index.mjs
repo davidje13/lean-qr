@@ -9,6 +9,7 @@ import { make, makeButton } from './utils.mjs';
 
 const diagnosticsService = new DiagnosticsService('/research', 5);
 
+window.diagnosticsService = diagnosticsService;
 window.addEventListener('error', (e) => {
   diagnosticsService.error(
     `uncaught error at ${e.filename}:${e.lineno}:${e.colno}`,

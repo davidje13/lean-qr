@@ -119,49 +119,60 @@ export class SubmitForm {
 const isGeneric = (brand) => ['chromium'].includes(brand.toLowerCase());
 
 function getPrepopulatedForm({ type, detectedClient }) {
-  const userAgent = new UserAgent(detectedClient.userAgent ?? '').getSummary();
-  const r = {};
-  if (type === 'network' || type === 'browser') {
-    const platform = detectedClient.platform || userAgent.platform.name || '';
-    const platformVersion =
-      detectedClient.platformVersion || userAgent.platform.version || '';
-    switch (platform) {
-      case 'Chrome OS':
-        r.manufacturer = 'Google';
-        r.os = `${platform} ${platformVersion}`.trim();
-        break;
-      case 'iPhone':
-      case 'iPad':
-      case 'iPod':
-      case 'iOS':
-        r.hardware = platform;
-        r.manufacturer = 'Apple';
-        r.os = `iOS ${platformVersion}`.trim();
-        break;
-      case 'Mac':
-      case 'macOS':
-        r.hardware = 'macBook or Apple desktop';
-        r.manufacturer = 'Apple';
-        r.os = `macOS ${platformVersion}`.trim();
-        break;
-      default:
-        r.os = `${platform} ${platformVersion}`.trim();
+  try {
+    const userAgent = new UserAgent(
+      detectedClient.userAgent ?? '',
+    ).getSummary();
+    const r = {};
+    if (type === 'network' || type === 'browser') {
+      const platform = detectedClient.platform || userAgent.platform.name || '';
+      const platformVersion =
+        detectedClient.platformVersion || userAgent.platform.version || '';
+      switch (platform) {
+        case 'Chrome OS':
+          r.manufacturer = 'Google';
+          r.os = `${platform} ${platformVersion}`.trim();
+          break;
+        case 'iPhone':
+        case 'iPad':
+        case 'iPod':
+        case 'iOS':
+          r.hardware = platform;
+          r.manufacturer = 'Apple';
+          r.os = `iOS ${platformVersion}`.trim();
+          break;
+        case 'Mac':
+        case 'macOS':
+          r.hardware = 'macBook or Apple desktop';
+          r.manufacturer = 'Apple';
+          r.os = `macOS ${platformVersion}`.trim();
+          break;
+        default:
+          r.os = `${platform} ${platformVersion}`.trim();
+      }
+      if (
+        detectedClient.arch ||
+        detectedClient.bitness ||
+        detectedClient.wow64
+      ) {
+        r.other =
+          `${detectedClient.arch || ''} ${detectedClient.bitness || (detectedClient.wow64 ? '64' : '?')}-bit`.trim();
+      }
     }
-    if (detectedClient.arch || detectedClient.bitness || detectedClient.wow64) {
-      r.other =
-        `${detectedClient.arch || ''} ${detectedClient.bitness || (detectedClient.wow64 ? '64' : '?')}-bit`.trim();
-    }
-  }
-  if (type === 'browser') {
-    const brand = Object.entries(
-      detectedClient.fullVersion ?? detectedClient.ua ?? {},
-    ).sort((a, b) => (isGeneric(a[0]) ? 1 : isGeneric(b[0]) ? -1 : 0))[0] ?? [
-      userAgent.browser.name,
-      detectedClient.uaFullVersion || userAgent.browser.version,
-    ];
+    if (type === 'browser') {
+      const brand = Object.entries(
+        detectedClient.fullVersion ?? detectedClient.ua ?? {},
+      ).sort((a, b) => (isGeneric(a[0]) ? 1 : isGeneric(b[0]) ? -1 : 0))[0] ?? [
+        userAgent.browser.name,
+        detectedClient.uaFullVersion || userAgent.browser.version,
+      ];
 
-    r.software = brand[0] ?? '';
-    r.softwareVersion = brand[1] ?? '';
+      r.software = brand[0] ?? '';
+      r.softwareVersion = brand[1] ?? '';
+    }
+    return r;
+  } catch (err) {
+    console.warn('failed to pre-populate form', err);
+    return {};
   }
-  return r;
 }

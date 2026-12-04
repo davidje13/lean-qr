@@ -144,6 +144,10 @@ export class TestResultsTable {
     results.addEventListener('change', (e) => {
       const { state, observed, message, test } = e.detail;
       const o = elements.get(test.key);
+      if (!o) {
+        console.warn('unexpected missing test key in results table', test.key);
+        return;
+      }
       switch (state) {
         case 'pending':
           o.replaceChildren('pending');

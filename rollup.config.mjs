@@ -86,6 +86,15 @@ const targets = [
     filter: 'web-frontend',
   },
   {
+    input: 'web/static/research/client.mjs',
+    output: {
+      file: 'web/build/static/research/client.min.mjs',
+      format: 'esm',
+    },
+    plugins,
+    filter: 'web-frontend',
+  },
+  {
     input: 'web/static/index.mjs',
     output: { file: 'web/build/static/index.min.mjs', format: 'esm' },
     plugins,

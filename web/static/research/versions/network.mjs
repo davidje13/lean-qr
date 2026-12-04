@@ -86,9 +86,56 @@ export async function runNetwork(container, title, manager, results) {
 
 async function runNetworkStage(container, test) {
   const canvas = document.createElement('canvas');
+  let consecFailures = 0;
   while (true) {
+    const waitTimeout = setTimeout(() => {
+      animateTransition(() => {
+        container.replaceChildren(make('p', {}, 'Please wait\u2026'));
+      }, ['next']);
+    }, 1000);
+    const offlineTimeout = setTimeout(() => {
+      container.replaceChildren(
+        make('p', {}, 'Please check your internet connection.'),
+      );
+    }, 6000);
     const basePath = await getCommunicationURL();
-    makeTest({ ...test, data: makeLink(basePath, test.parts) }, canvas);
+    clearTimeout(waitTimeout);
+    clearTimeout(offlineTimeout);
+    try {
+      makeTest({ ...test, data: makeLink(basePath, test.parts) }, canvas);
+    } catch (err) {
+      if (consecFailures === 0) {
+        window.diagnosticsService?.error(
+          `failed to create QR Code for ${test.parts.map((p) => p.key).join('+')}`,
+          err,
+        );
+        await new Promise((resolve) => {
+          container.replaceChildren(
+            make('p', {}, [
+              'Something went wrong. This error has been recorded. You might be able to continue by retrying.',
+            ]),
+            make('div', { class: 'h' }, [makeButton({}, resolve, ['Retry'])]),
+          );
+        });
+      } else {
+        await new Promise((resolve) => {
+          container.replaceChildren(
+            make('p', {}, ['Retry failed.']),
+            make('div', { class: 'h' }, [
+              makeButton({}, resolve, ['Skip to next code']),
+            ]),
+          );
+        });
+        return {
+          answerRaw: 'error',
+          answerParts: new URLSearchParams(),
+          client: null,
+        };
+      }
+      ++consecFailures;
+      continue;
+    }
+    consecFailures = 0;
 
     let tmNoScan;
     let tmExpire;

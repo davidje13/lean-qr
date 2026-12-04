@@ -32,7 +32,7 @@ export class TestManager {
     const choice =
       choices.find((o) => {
         for (const r of o.require ?? []) {
-          if (results.get(r).state !== 'pass') {
+          if (results.get(r)?.state !== 'pass') {
             return false;
           }
         }
@@ -84,6 +84,10 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
   const config = mergeTestConfig(inherited, candidate);
   if (!candidate.sub) {
     const result = results.get(candidate.key);
+    if (!result) {
+      console.warn('test not tracked in results', candidate.key);
+      return [null];
+    }
     if (
       result.state === 'pass' ||
       result.state === 'fail' ||
@@ -92,7 +96,10 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
       return [null];
     }
     for (const r of candidate.require ?? []) {
-      if (results.get(r).state === 'fail') {
+      const o = results.get(r);
+      if (!o) {
+        console.warn('require has unknown test', r);
+      } else if (o.state === 'fail') {
         return [null];
       }
     }
@@ -125,7 +132,10 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
     allowCombine = false;
   } else {
     for (const r of candidate.combineRequire ?? []) {
-      if (results.get(r).state === 'fail') {
+      const o = results.get(r);
+      if (!o) {
+        console.warn('combineRequire has unknown test', r);
+      } else if (o.state === 'fail') {
         allowCombine = false;
         break;
       }

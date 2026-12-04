@@ -56,7 +56,7 @@ router.get('/:id', async (req, res) => {
     //res.statusCode = 400;
     //return sendHTML(
     //  res,
-    //  `<html class="error"><p>Unexpected navigation:</p><pre>sec-fetch-dest: ${encodeHTML(req.headers['sec-fetch-dest'] || '-')}\nsec-fetch-mode: ${encodeHTML(req.headers['sec-fetch-mode'] || '-')}\nsec-fetch-site: ${encodeHTML(req.headers['sec-fetch-site'] || '-')}</pre></body>`,
+    //  `<body class="error"><p>Unexpected navigation:</p><pre>sec-fetch-dest: ${encodeHTML(req.headers['sec-fetch-dest'] || '-')}\nsec-fetch-mode: ${encodeHTML(req.headers['sec-fetch-mode'] || '-')}\nsec-fetch-site: ${encodeHTML(req.headers['sec-fetch-site'] || '-')}</pre></body>`,
     //);
   }
 
@@ -81,7 +81,7 @@ router.get('/:id', async (req, res) => {
     res.statusCode = 404;
     sendHTML(
       res,
-      '<body class="error"><p>This link has expired. Please try again.</p></body>',
+      '<body class="error"><p>This link has expired. Please try scanning the QR Code again. If you continue to see this error, try closing and re-opening your camera / QR Code scanning app.</p></body>',
     );
   }
 });
@@ -98,6 +98,7 @@ const sendHTML = (res, ...content) => {
       '<link rel="icon" href="/resources/favicon.png" />',
       '<meta name="viewport" content="initial-scale=1.0" />',
       '<link rel="stylesheet" href="/research/sub.css" />',
+      '<script src="/research/client.min.mjs"></script>',
       '</head>',
       ...content,
       '</html>',

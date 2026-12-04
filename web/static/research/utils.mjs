@@ -13,12 +13,14 @@ export function randomStr(length) {
   return r;
 }
 
-export async function pageVisible() {
-  if (window.visibilityState === 'hidden') {
-    await new Promise((resolve) =>
-      window.addEventListener('visibilitychange', resolve, { once: true }),
-    );
-  }
+export function pageVisible() {
+  return new Promise((resolve) => {
+    if (window.visibilityState === 'hidden') {
+      window.addEventListener('visibilitychange', resolve, { once: true });
+    } else {
+      resolve();
+    }
+  });
 }
 
 export function make(tag, attrs = {}, children = []) {
