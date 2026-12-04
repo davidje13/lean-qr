@@ -124,6 +124,15 @@ const targets = [
     },
     plugins: [nodeResolve(), minify],
   },
+  {
+    input: 'web/server/research/diagnostics.mjs',
+    external: ['web-listener'],
+    output: {
+      file: 'web/build/server/research/diagnostics.mjs',
+      format: 'esm',
+    },
+    plugins: [nodeResolve(), minify],
+  },
 ];
 
 const filteredTargets = process.env['BUILD_FILTER']
