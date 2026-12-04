@@ -1,10 +1,26 @@
 import { TEST_HIERARCHY } from './harness/test-content.mjs';
 import { TestManager } from './harness/TestManager.mjs';
 import { TestResults, TestResultsTable } from './harness/TestResults.mjs';
+import { DiagnosticsService } from './harness/DiagnosticsService.mjs';
 import { runLocal } from './versions/local.mjs';
 import { runNetwork } from './versions/network.mjs';
 import { runOffline } from './versions/offline.mjs';
 import { make, makeButton } from './utils.mjs';
+
+const diagnosticsService = new DiagnosticsService('/research', 5);
+
+window.addEventListener('error', (e) => {
+  diagnosticsService.error(
+    `uncaught error at ${e.filename}:${e.lineno}:${e.colno}`,
+    e.error,
+  );
+  e.preventDefault();
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  diagnosticsService.error('unhandled rejection', e.reason);
+  e.preventDefault();
+});
 
 const title = document.getElementById('title');
 const mainArea = document.getElementById('view');

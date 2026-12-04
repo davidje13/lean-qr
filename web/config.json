@@ -29,7 +29,8 @@
           "type": "headers",
           "path": "/research",
           "headers": {
-            "content-security-policy": "base-uri 'self'; default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'self'; connect-src 'self' data:; frame-src 'self' data:; frame-ancestors 'self'; form-action 'self'"
+            "content-security-policy": "base-uri 'self'; default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'self'; connect-src 'self' data:; frame-src 'self' data:; frame-ancestors 'self'; form-action 'self'; report-to default",
+            "reporting-endpoints": "default=\"/research/diagnostics/report\""
           }
         },
         {
@@ -42,6 +43,11 @@
           "method": "POST",
           "path": "/research/submit",
           "import": "./server/research/submit.mjs"
+        },
+        {
+          "type": "custom",
+          "path": "/research/diagnostics",
+          "import": "./server/research/diagnostics.mjs"
         },
         {
           "type": "files",
