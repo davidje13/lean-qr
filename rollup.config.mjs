@@ -29,7 +29,22 @@ const target = (path) => ({
   plugins,
 });
 
+const webFrontendTarget = (path) => ({
+  input: `web/static/${path}.mjs`,
+  output: { file: `web/build/static/${path}.min.mjs`, format: 'esm' },
+  plugins,
+  filter: 'web-frontend',
+});
+
+const webBackendTarget = (path) => ({
+  input: `web/server/${path}.mjs`,
+  external: ['web-listener'],
+  output: { file: `web/build/server/${path}.mjs`, format: 'esm' },
+  plugins: [nodeResolve(), minify],
+});
+
 const targets = [
+  // library
   target('index'),
   target('extras/svg'),
   target('extras/node_export'),
@@ -79,60 +94,18 @@ const targets = [
     },
     plugins,
   },
-  {
-    input: 'web/static/research/index.mjs',
-    output: { file: 'web/build/static/research/index.min.mjs', format: 'esm' },
-    plugins,
-    filter: 'web-frontend',
-  },
-  {
-    input: 'web/static/research/client.mjs',
-    output: {
-      file: 'web/build/static/research/client.min.mjs',
-      format: 'esm',
-    },
-    plugins,
-    filter: 'web-frontend',
-  },
-  {
-    input: 'web/static/index.mjs',
-    output: { file: 'web/build/static/index.min.mjs', format: 'esm' },
-    plugins,
-    filter: 'web-frontend',
-  },
-  {
-    input: 'web/server/generate-code.mjs',
-    external: ['web-listener'],
-    output: { file: 'web/build/server/generate-code.mjs', format: 'esm' },
-    plugins: [nodeResolve(), minify],
-  },
-  {
-    input: 'web/server/research/communication.mjs',
-    external: ['web-listener'],
-    output: {
-      file: 'web/build/server/research/communication.mjs',
-      format: 'esm',
-    },
-    plugins: [nodeResolve(), minify],
-  },
-  {
-    input: 'web/server/research/submit.mjs',
-    external: ['web-listener'],
-    output: {
-      file: 'web/build/server/research/submit.mjs',
-      format: 'esm',
-    },
-    plugins: [nodeResolve(), minify],
-  },
-  {
-    input: 'web/server/research/diagnostics.mjs',
-    external: ['web-listener'],
-    output: {
-      file: 'web/build/server/research/diagnostics.mjs',
-      format: 'esm',
-    },
-    plugins: [nodeResolve(), minify],
-  },
+
+  // demo page
+  webFrontendTarget('index'),
+  webBackendTarget('generate-code'),
+
+  // research tool
+  webFrontendTarget('research/index'),
+  webFrontendTarget('research/client'),
+  webFrontendTarget('research/analyse/index'),
+  webBackendTarget('research/communication'),
+  webBackendTarget('research/submit'),
+  webBackendTarget('research/diagnostics'),
 ];
 
 const filteredTargets = process.env['BUILD_FILTER']

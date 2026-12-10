@@ -1,0 +1,75 @@
+body {
+  font: 1em sans-serif;
+  line-height: 1;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.5em;
+
+  thead th {
+    text-align: start;
+    vertical-align: bottom;
+    position: sticky;
+    top: 0;
+    background: #ffffff;
+    padding: 4px 1px;
+    border-right: 1px solid #999999;
+    background: #333333;
+    color: #ffffff;
+
+    &.r {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+  }
+
+  td {
+    padding: 3px 2px 1px;
+    border-bottom: 1px solid #000000;
+    border-right: 1px solid #000000;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+    background: #eeeeee;
+  }
+
+  td.r {
+    font-size: 0.2em;
+    text-align: center;
+    background: #999999;
+
+    &.pending {
+      background: #cccccc;
+    }
+
+    &.lost {
+      background: #dd8888;
+    }
+
+    &.running {
+      background: #0066cc;
+      color: #ffffff;
+    }
+
+    &.pass {
+      background: #00cc66;
+      color: #ffffff;
+    }
+
+    &.fail {
+      background: #cc0000;
+      color: #ffffff;
+
+      &.noise {
+        background: #ff9933;
+        color: #000000;
+      }
+    }
+  }
+
+  tbody tr:hover td {
+    filter: brightness(1.2);
+  }
+}
