@@ -22,18 +22,28 @@ export function readBool(v) {
   }
 }
 
+function readQuoted(v) {
+  if (typeof v !== 'string') {
+    return null;
+  }
+  if (v.length > 1 && v[0] === '"' && v[v.length - 1] === '"') {
+    return v.substring(1, v.length - 1);
+  }
+  return v;
+}
+
 export function getUADetails(req) {
   return {
     userAgent: req.headers['user-agent'] ?? null,
     ua: readBrands(req.headers['sec-ch-ua']),
-    platform: req.headers['sec-ch-ua-platform'] ?? null,
-    platformVersion: req.headers['sec-ch-ua-platform-version'] ?? null,
+    platform: readQuoted(req.headers['sec-ch-ua-platform']),
+    platformVersion: readQuoted(req.headers['sec-ch-ua-platform-version']),
     wow64: readBool(req.headers['sec-ch-ua-wow64']),
     mobile: readBool(req.headers['sec-ch-ua-mobile']),
-    arch: req.headers['sec-ch-ua-arch'] ?? null,
-    bitness: req.headers['sec-ch-ua-bitness'] ?? null,
-    model: req.headers['sec-ch-ua-model'] ?? null,
-    formFactors: req.headers['sec-ch-ua-form-factors'] ?? null,
+    arch: readQuoted(req.headers['sec-ch-ua-arch']),
+    bitness: readQuoted(req.headers['sec-ch-ua-bitness']),
+    model: readQuoted(req.headers['sec-ch-ua-model']),
+    formFactors: readQuoted(req.headers['sec-ch-ua-form-factors']),
     fullVersion: readBrands(req.headers['sec-ch-ua-full-version-list']),
   };
 }
