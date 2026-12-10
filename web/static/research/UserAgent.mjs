@@ -69,6 +69,7 @@ const BROWSER_BRANDS = [
   'samsungbrowser=Samsung Internet',
   'ucbrowser=UC',
   'mqqbrowser=QQ',
+  'ddg=DuckDuckGo',
   'netscape=Netscape',
   'navigator=Netscape',
   'vivaldi=Vivaldi',

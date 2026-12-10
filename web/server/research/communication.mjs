@@ -23,6 +23,8 @@ const comm = new CommunicationChannels({
 router.put('/:id', async (req, res) => {
   const id = getPathParameter(req, 'id');
   res.setHeader('cache-control', 'no-cache, no-store, max-age=0');
+  res.setHeader('expires', '0');
+  res.setHeader('pragma', 'no-cache');
   if (id.length !== 20) {
     throw new HTTPError(400);
   }
@@ -34,7 +36,11 @@ router.put('/:id', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const id = getPathParameter(req, 'id');
   const search = getSearch(req);
+
   res.setHeader('cache-control', 'no-cache, no-store, max-age=0');
+  res.setHeader('expires', '0');
+  res.setHeader('pragma', 'no-cache');
+
   if (search === '?poll=y') {
     setSoftCloseHandler(req, () => {
       res.statusCode = 410;
@@ -45,22 +51,31 @@ router.get('/:id', async (req, res) => {
     return sendJSON(res, JSON.parse(data));
   }
 
+  const secFetchDest = req.headers['sec-fetch-dest'];
+  const secFetchMode = req.headers['sec-fetch-mode'];
+  const secFetchSite = req.headers['sec-fetch-site'];
+
   if (
-    (req.headers['sec-fetch-dest'] ?? 'document') !== 'document' ||
-    (req.headers['sec-fetch-mode'] ?? 'navigate') !== 'navigate' ||
-    !['none', 'cross-site'].includes(req.headers['sec-fetch-site'] ?? 'none') // Chrome on Android sets sec-fetch-site to 'cross-site' when opening QR code links
+    (secFetchDest ?? 'document') !== 'document' ||
+    (secFetchMode ?? 'navigate') !== 'navigate' ||
+    !['none', 'cross-site'].includes(secFetchSite ?? 'none') // Chrome on Android sets sec-fetch-site to 'cross-site' when opening QR code links
   ) {
     console.log(
-      `lean-qr research: sec-fetch-dest=${JSON.stringify(req.headers['sec-fetch-dest'] || '-')} sec-fetch-mode=${JSON.stringify(req.headers['sec-fetch-mode'] || '-')} sec-fetch-site=${JSON.stringify(req.headers['sec-fetch-site'] || '-')}`,
+      `lean-qr research: sec-fetch-dest=${JSON.stringify(secFetchDest || '-')} sec-fetch-mode=${JSON.stringify(secFetchMode || '-')} sec-fetch-site=${JSON.stringify(secFetchSite || '-')}`,
     );
-    //res.statusCode = 400;
-    //return sendHTML(
-    //  res,
-    //  `<body class="error"><p>Unexpected navigation:</p><pre>sec-fetch-dest: ${encodeHTML(req.headers['sec-fetch-dest'] || '-')}\nsec-fetch-mode: ${encodeHTML(req.headers['sec-fetch-mode'] || '-')}\nsec-fetch-site: ${encodeHTML(req.headers['sec-fetch-site'] || '-')}</pre></body>`,
-    //);
   }
 
-  const data = JSON.stringify({ client: getUADetails(req), q: search });
+  const data = JSON.stringify({
+    client: getUADetails(req),
+    request: {
+      referrer: req.headers['referer'],
+      origin: req.headers['origin'],
+      secFetchDest,
+      secFetchMode,
+      secFetchSite,
+    },
+    q: search,
+  });
   if (data.length > 20 * 1024) {
     res.statusCode = 414;
     sendHTML(res, '<body class="error"><p>Too much data.</p></body>');
@@ -81,7 +96,7 @@ router.get('/:id', async (req, res) => {
     res.statusCode = 404;
     sendHTML(
       res,
-      '<body class="error"><p>This link has expired. Please try scanning the QR Code again. If you continue to see this error, try closing and re-opening your camera / QR Code scanning app.</p></body>',
+      '<body class="error"><p>This link has expired. If you are attempting to scan a new QR Code, please try the following:</p><ol><li>Close this tab then re-scan the QR Code;</li><li>If you still see this error, close this tab, close and re-open your camera / QR Code scanning app, then scan the QR code again;</li><li>If you still see this error, select "Code not scanning" on the main page.</li></ol></body>',
     );
   }
 });
@@ -106,10 +121,3 @@ const sendHTML = (res, ...content) => {
     'utf-8',
   );
 };
-
-const encodeHTML = (v) =>
-  v
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');

@@ -58,7 +58,7 @@ export class TestResults extends EventTarget {
           if (o.attemptedBatchSize <= 1) {
             o.state = 'fail';
             o.observed = null;
-            o.message = 'failed to detect or read QR code';
+            o.message = 'failed to detect or read QR Code';
           } else {
             o.state = 'lost';
           }
@@ -98,13 +98,8 @@ export class TestResults extends EventTarget {
     return this.results.size;
   }
 
-  addRawResult(startTime, resultTime, keys, q) {
-    this.raw.push({
-      keys,
-      q,
-      time: resultTime,
-      delay: resultTime - startTime,
-    });
+  addRawResult(data) {
+    this.raw.push(data);
   }
 
   setClientData(client) {

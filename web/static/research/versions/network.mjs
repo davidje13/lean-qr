@@ -19,6 +19,9 @@ export async function runNetwork(container, title, manager, results) {
         `In total, you will need to scan between ${manager.minimumTests()} and ${results.total()} QR Codes (the better your device\u2019s support for QR Code features, the fewer codes it will need to scan).`,
       ]),
       make('p', {}, [
+        'Note that your device may be unable to scan some of these QR Codes. This is expected, and is part of the test. If you encounter a QR Code which is not scanning, try switching to a different app and back again (to confirm that it is not a momentary glitch), then click the "Code not scanning" button beneath the QR Code if it still will not scan.',
+      ]),
+      make('p', {}, [
         'Once you have finished scanning all the codes, you will be shown the results (as well as automatically captured details about your device) and given the choice of whether you wish to submit this data to be made publicly available, or discard it.',
       ]),
       make('div', { class: 'h big' }, [
@@ -39,30 +42,31 @@ export async function runNetwork(container, title, manager, results) {
       results.get(t.key).begin(test.parts.length);
     }
     title.textContent = ` \u2014 ${test.name}`;
-    const { begin, answerRaw, answerParts, client } = await runNetworkStage(
-      container,
-      test,
-    );
+    const { begin, answerRaw, answerParts, client, request } =
+      await runNetworkStage(container, test);
     const resultTime = Date.now();
     results.setClientData(client);
     if (answerRaw !== null) {
       previousNoScan = false;
-      results.addRawResult(
-        begin,
-        resultTime,
-        test.parts.map((p) => p.key),
-        answerRaw,
-      );
+      results.addRawResult({
+        keys: test.parts.map((p) => p.key),
+        q: answerRaw,
+        time: resultTime,
+        delay: resultTime - begin,
+        request,
+      });
     } else if (previousNoScan && results.pass() > 0) {
       previousNoScan = false;
-      // two consecutive QR codes have failed to scan; this may mean the
+      // two consecutive QR Codes have failed to scan; this may mean the
       // device is "stuck" and only the first scan should be considered
       // failed (this behaviour is observed with iPhones). Show a test
       // code which should scan successfully. If it fails, show guidance
       // and have the user retry the second scan.
-      const recoveryNeeded = await recover(container, title);
-      if (recoveryNeeded) {
+      const outcome = await recover(container, title);
+      if (outcome === 'rerun') {
         continue; // retry current test rather than recording potentially invalid results
+      } else if (outcome === 'stop') {
+        break; // jump to submission with partial results
       }
     } else {
       previousNoScan = true;
@@ -89,6 +93,7 @@ export async function runNetwork(container, title, manager, results) {
 
 async function runNetworkStage(container, test) {
   const canvas = document.createElement('canvas');
+  const identifier = test.parts.map((p) => p.key).join('.');
   let consecFailures = 0;
   while (true) {
     const begin = Date.now();
@@ -102,7 +107,7 @@ async function runNetworkStage(container, test) {
         make('p', {}, 'Please check your internet connection.'),
       );
     }, 6000);
-    const basePath = await getCommunicationURL();
+    const basePath = await getCommunicationURL(identifier);
     clearTimeout(waitTimeout);
     clearTimeout(offlineTimeout);
     try {
@@ -110,7 +115,7 @@ async function runNetworkStage(container, test) {
     } catch (err) {
       if (consecFailures === 0) {
         window.diagnosticsService?.error(
-          `failed to create QR Code for ${test.parts.map((p) => p.key).join('+')}`,
+          `failed to create QR Code for ${identifier}`,
           err,
         );
         await new Promise((resolve) => {
@@ -135,6 +140,7 @@ async function runNetworkStage(container, test) {
           answerRaw: 'error',
           answerParts: new URLSearchParams(),
           client: null,
+          request: null,
         };
       }
       ++consecFailures;
@@ -202,6 +208,7 @@ async function runNetworkStage(container, test) {
           answerRaw: answer.data.q,
           answerParts: new URLSearchParams(answer.data.q),
           client: answer.data.client,
+          request: answer.data.request,
         };
       case 'noscan':
         canvas.replaceWith(make('div', { class: 'icon' }, ['\u274C\uFE0F']));
@@ -211,6 +218,7 @@ async function runNetworkStage(container, test) {
           answerRaw: null,
           answerParts: new URLSearchParams(),
           client: null,
+          request: null,
         };
       case 'retry':
         break; // loop
@@ -219,7 +227,7 @@ async function runNetworkStage(container, test) {
 }
 
 async function recover(container, title) {
-  let didFail = false;
+  let failures = 0;
   while (true) {
     title.textContent = ' \u2014 Confirmation';
     const confirmation = await runNetworkStage(container, {
@@ -230,19 +238,37 @@ async function recover(container, title) {
     }
     // test code failed to scan: show guidance then retry previous test
 
-    didFail = true;
-    await new Promise((resolve) => {
-      title.textContent = ' \u2014 Scanner error';
-      container.replaceChildren(
-        make('p', {}, [
-          'Your device appears to be "stuck". This happens for some devices after scanning an unsupported QR Code. Switching to another app and back again is usually enough to fix this. If that does not work, fully closing and re-opening the app, or even restarting the device, may be required. When you are ready: press "Ready" to scan a QR Code which will confirm if the issue has been resolved.',
-        ]),
-        make('div', { class: 'h' }, [makeButton({}, resolve, ['Ready'])]),
-      );
-    });
+    ++failures;
+    if (failures === 1) {
+      await new Promise((resolve) => {
+        title.textContent = ' \u2014 Scanner error';
+        container.replaceChildren(
+          make('p', {}, [
+            'Your device appears to be "stuck". This happens for some devices after scanning an unsupported QR Code. Switching to another app and back again is usually enough to fix this. If that does not work, fully closing and re-opening the camera / scanner app, or even restarting the device, may be required. When you are ready: press "Ready" to scan a QR Code which will confirm if the issue has been resolved.',
+          ]),
+          make('div', { class: 'h' }, [makeButton({}, resolve, ['Ready'])]),
+        );
+      });
+    } else {
+      const choice = await new Promise((resolve) => {
+        title.textContent = ' \u2014 Scanner error';
+        container.replaceChildren(
+          make('p', {}, [
+            'Your device is still stuck. Press "retry" if you wish to try again (note that fully closing and re-opening the camera / scanner app, or even restarting the device, may be required). If you are unable to resolve the issue, click "report" to skip to the end of the test where you can fill in your device details to be submitted along with your results so far.',
+          ]),
+          make('div', { class: 'h' }, [
+            makeButton({}, () => resolve(true), ['Retry']),
+            makeButton({}, () => resolve(false), ['Report']),
+          ]),
+        );
+      });
+      if (!choice) {
+        return 'stop';
+      }
+    }
   }
-  if (!didFail) {
-    return false;
+  if (!failures) {
+    return 'next';
   }
 
   await new Promise((resolve) => {
@@ -256,16 +282,21 @@ async function recover(container, title) {
       ]),
     );
   });
-  return true;
+  return 'rerun';
 }
 
-async function getCommunicationURL() {
+async function getCommunicationURL(identifier) {
+  // the identifier is not used by the code, but is included
+  // in access logs which can be useful for debugging issues
   let delay = 5000;
   while (true) {
     const id = randomStr(20);
     const path = `/r/${encodeURIComponent(id)}`;
     try {
-      const rPut = await fetch(path, { method: 'PUT' });
+      const rPut = await fetch(
+        `${path}?${new URLSearchParams({ for: identifier })}`,
+        { method: 'PUT' },
+      );
       switch (rPut.status) {
         case 201: // success
           return new URL(path, document.location.href);
