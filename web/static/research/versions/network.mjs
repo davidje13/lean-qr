@@ -33,13 +33,34 @@ export async function runNetwork(container, title, manager, results) {
   container.replaceChildren(make('p', {}, ['Please wait...']));
 
   let previousNoScan = false;
+  const attempted = new Set();
   while (true) {
     const test = manager.pickNextTest(results, { allowBatch: true });
     if (!test) {
       break;
     }
+    if (!test.parts.length) {
+      window.diagnosticsService?.error(`Empty test: ${test.name}`);
+      break;
+    }
     for (const t of test.parts) {
       results.get(t.key).begin(test.parts.length);
+    }
+    if (!previousNoScan || !results.pass()) {
+      const identifier = test.parts.map((p) => p.key).join('.');
+      if (attempted.has(identifier)) {
+        window.diagnosticsService?.error(
+          `Attempted to run same test twice: ${test.name} ${identifier}`,
+        );
+        for (const t of test.parts) {
+          results
+            .get(t.key)
+            .fail(resultTime, new Error('Internal error: test harness loop'));
+        }
+        continue;
+      } else {
+        attempted.add(identifier);
+      }
     }
     title.textContent = ` \u2014 ${test.name}`;
     const { begin, answerRaw, answerParts, client, request } =

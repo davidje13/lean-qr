@@ -107,6 +107,7 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
       {
         test: { ...config, ...candidate },
         n: result.attemptedBatchSize,
+        s: 1,
         canCombine: true,
       },
     ];
@@ -120,12 +121,13 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
     return [null];
   }
   const maxN = Math.max(...nonNullParts.map((p) => p.n));
+  const totalSize = parts.map((p) => p?.s ?? 1).reduce((a, b) => a + b, 0);
 
   let allowCombine = true;
   if (
     nonNullParts.length < parts.length ||
     parts.some((p) => !p.canCombine) ||
-    parts.length >= maxN ||
+    totalSize >= maxN ||
     candidate.mustSplit ||
     !allowBatch
   ) {
@@ -143,12 +145,20 @@ function identifyAvailableTests(candidate, results, inherited, allowBatch) {
   }
 
   if (allowCombine) {
-    return [{ test: { ...config, ...candidate }, n: maxN, canCombine: true }];
+    return [
+      {
+        test: { ...config, ...candidate },
+        n: maxN,
+        s: totalSize,
+        canCombine: true,
+      },
+    ];
   }
 
   return nonNullParts.map((part) => ({
     test: part.test,
     n: 0,
+    s: 1,
     canCombine: false,
   }));
 }
