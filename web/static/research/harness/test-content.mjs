@@ -224,6 +224,16 @@ export const TEST_HIERARCHY = [
             data: mode.utf8('abc'),
             expect: 'abc',
           },
+          {
+            name: 'Explicit ECI 3 with UTF-8-looking sequence',
+            key: 'e3-ambig',
+            data: mode.iso8859_1('\xE2\xA6\xA9\xC2\xA3.'),
+            expect: '\xE2\xA6\xA9\xC2\xA3.',
+            diagnoses: makeEncodingDiagnoses(
+              new Uint8Array([0xe2, 0xa6, 0xa9, 0xc2, 0xa3, 0x2e]),
+              '\xE2\xA6\xA9\xC2\xA3.',
+            ),
+          },
         ],
       },
 
@@ -310,6 +320,17 @@ export const TEST_HIERARCHY = [
     ascii: '\xA30',
     expect: '\xA30',
     diagnoses: makeEncodingDiagnoses(new Uint8Array([0xa3, 0x30]), '\xA3\x30'),
+  },
+
+  {
+    name: 'Explicit ECI 26 with latin-1-looking sequence',
+    key: 'e26-ambig',
+    data: mode.utf8('gro\u07EE'), // looks like "groß®" in latin-1
+    expect: 'gro\u07EE',
+    diagnoses: makeEncodingDiagnoses(
+      new Uint8Array([0x67, 0x72, 0x6f, 0xdf, 0xae]),
+      'gro\u07EE',
+    ),
   },
 
   {
