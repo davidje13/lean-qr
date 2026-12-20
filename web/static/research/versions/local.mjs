@@ -36,7 +36,7 @@ export async function runLocal(container, title, manager, results) {
     result.begin(1);
     await browserDetectQR(canvas, test).then(
       () => result.pass(Date.now()),
-      (err) => result.fail(Date.now(), err),
+      (err) => result.fail(Date.now(), err, { skipDependent: false }),
     );
   }
 

@@ -143,7 +143,7 @@ function getPrepopulatedForm({ type, detectedClient }) {
           break;
         case 'Mac':
         case 'macOS':
-          r.hardware = 'macBook or Apple desktop';
+          r.hardware = 'MacBook or Apple desktop';
           r.manufacturer = 'Apple';
           r.os = `macOS ${platformVersion}`.trim();
           break;

@@ -36,21 +36,23 @@ export class TestResults extends EventTarget {
           o.completed = resultTime;
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
         },
-        fail: (resultTime, e) => {
+        fail: (resultTime, e, { skipDependent = true } = {}) => {
           o.state = 'fail';
           o.completed = resultTime;
           o.observed = e instanceof ExpectationError ? e.value : null;
           o.message = e instanceof Error ? e.message : String(e);
           this.dispatchEvent(new CustomEvent('change', { detail: o }));
-          for (const o2 of this.results.values()) {
-            if (
-              o2.state === 'pending' &&
-              o2.test.require?.includes(o.test.key)
-            ) {
-              o2.fail(
-                resultTime,
-                new Error('skipped due to unmet requirement'),
-              );
+          if (skipDependent) {
+            for (const o2 of this.results.values()) {
+              if (
+                o2.state === 'pending' &&
+                o2.test.require?.includes(o.test.key)
+              ) {
+                o2.fail(
+                  resultTime,
+                  new Error('skipped due to unmet requirement'),
+                );
+              }
             }
           }
         },
